@@ -1,4 +1,8 @@
 # 코랩에서 학습한 ONNX 파일 추론하는 FASTAPI 서버
+# 1) 첨부파일 의존성 설치: pip install python-multipart
+# 2) 현재 파이썬 버전 확인: py -0
+# 3) ONNX 호환용 py3.12 설치: winget install "Python 3.12"
+# 4) ctrl+shift+p 에서 Python: select Interpreter 입력 후 3.12 변경
 
 import uvicorn
 from fastapi import FastAPI, UploadFile
@@ -7,12 +11,44 @@ from fastapi import FastAPI, UploadFile
 app = FastAPI()
 if __name__ == "__main__" :
     uvicorn.run( 'onnx: app', host="127.0.0.1", port=8000, reload=True )
+
+# 3) (서버 실행시 1번) ONNX 파일 가져오기
+# session = ort.InferenceSession("코랩에서 생성한 onnx파일명")
+session = ort.InferenceSession("convnext_custom.onnx")
+model_name = session.get_inputs()[0].name
+
+
 # 2) 업로드 파일 REST
 @app.post("/onnx") # 자바: 타입 변수명, # 파이썬 변수명: 타입명
 async def onnx( file: UploadFile ) : # UploadFile 타입의 객체로 비동기
-    # 1) 업로드된 이미지 가져오기 
-    # 2) RGB 변환 또는 리사이징
-    # 3) 텐서 타입과 동일한 차원으로 정규화 = ( 1, 3, 32, 32 )
+    # 1) 업로드된 이미지 바이트로 가져오기
+    image_bytes = await file.read()
+    # 2) RGB 변환 또는 리사이징 # from PIL Image # import io
+    img = Image_open( io.BytesIO( image_bytes ) ).convert('RGB').resize( (32, 32) )
+
+
+
+
+
+
+
+
+
+
+
+
+    
+    # 3) 텐서 타입과 동일한 차원으로 정규화 = ( 1, 3, 32, 32 ) # import numpy as np
+    # 코랩에서 TF.to_tensor 대신에 넘파이 이용하여 정규화 # 운영 서버에 파이토치 설치 예약
+    img = np.array( img , dtype=np.float32 ) # 이미지 ( H, W, C )
+    img = np.transpose 
     # 4) ONNX 추론모드
     # 5) 반환
     return '이미지 업로드 성공'
+
+
+# 4) ONNX 추론모드, 파이토츠 대신에 onnx 런타임 사용한다.
+pred = session.run( None, { model_name:tensor} )[0]
+pred_class = int( np.argmax( pred ) ) # 가장 큰 확률 가진 인덱스 반환
+# 5) 반환
+return { '추론결과': pred_class } 
